@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Bolo · Real-time Speech to Text</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <header class="top">
+    <div class="brand"><span class="dot"></span> Bolo <small>Hinglish speech → text</small></div>
+    <label class="engine">Engine
+      <select id="engine" aria-label="Speech-to-text engine"></select>
+    </label>
+  </header>
+
+  <main>
+    <section class="card recorder">
+      <button id="mic" class="mic" aria-label="Start recording">
+        <svg viewBox="0 0 24 24" width="34" height="34" aria-hidden="true"><path fill="currentColor" d="M12 14a3 3 0 0 0 3-3V5a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2Z"/></svg>
+      </button>
+      <div class="meta">
+        <div id="status" class="status">Tap the mic and speak — Hindi, English, or both.</div>
+        <div class="row">
+          <span id="timer" class="timer">00:00</span>
+          <div class="meter"><div id="level"></div></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card transcript-card">
+      <div class="card-head">
+        <h2>Live transcript</h2>
+        <div class="actions">
+          <button id="speak" class="ghost" title="Read aloud">🔊 Speak</button>
+          <button id="copy" class="ghost">Copy</button>
+          <button id="clear" class="ghost">Clear</button>
+        </div>
+      </div>
+      <div id="transcript" class="transcript" aria-live="polite"><span id="final"></span><span id="partial" class="partial"></span><span id="placeholder" class="placeholder">Your words will appear here as you speak…</span></div>
+      <div class="save-row">
+        <span id="saveStatus" class="muted small">Recordings are saved to history automatically when you stop.</span>
+        <button id="save" class="primary">Save now</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <h2>History <span id="count" class="muted small"></span></h2>
+        <input id="search" class="search" type="search" placeholder="Search transcripts…" />
+      </div>
+      <ul id="history" class="history"></ul>
+      <button id="more" class="ghost wide" hidden>Load more</button>
+    </section>
+  </main>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
