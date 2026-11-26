@@ -34,8 +34,10 @@ def _startup() -> None:
     init_db()
 
 
-@app.get("/healthz")
-async def healthz():
+# Not "/healthz": Cloud Run reserves some paths ending in "z" and answers them with its own 404.
+@app.get("/api/health")
+@app.get("/healthz", include_in_schema=False)  # old path, still works locally
+async def health():
     engines = available_engines()
     return {
         "ok": True,
@@ -128,9 +130,19 @@ async def transcribe(ws: WebSocket):
             pass
 
 
+NO_CACHE = {"Cache-Control": "no-cache"}  # browser must re-check files on every load
+
+
+class NoCacheStatic(StaticFiles):
+    async def get_response(self, path, scope):
+        resp = await super().get_response(path, scope)
+        resp.headers.update(NO_CACHE)
+        return resp
+
+
 @app.get("/")
 async def index():
-    return FileResponse(STATIC / "index.html")
+    return FileResponse(STATIC / "index.html", headers=NO_CACHE)
 
 
-app.mount("/static", StaticFiles(directory=STATIC), name="static")
+app.mount("/static", NoCacheStatic(directory=STATIC), name="static")

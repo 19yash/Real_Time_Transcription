@@ -136,6 +136,7 @@ function updateTimer() {
 
 els.mic.onclick = () => (recording ? stop() : start());
 $("clear").onclick = () => {
+  stopSpeaking();
   els.final.textContent = ""; els.partial.textContent = "";
   savedId = null; savedText = ""; durationMs = 0; languages = new Set();
   startedAt = Date.now(); // if still recording, the timer restarts from 0
@@ -146,31 +147,60 @@ $("clear").onclick = () => {
 $("copy").onclick = () => navigator.clipboard.writeText(els.final.textContent.trim());
 
 // Text-to-speech with the browser's built-in voices (Hindi voice when Devanagari is present).
-function speak(text) {
-  if (!text || !("speechSynthesis" in window)) return;
-  speechSynthesis.cancel();
+// The button that started playback turns into "⏹ Stop"; clicking it (or any Speak) stops it.
+const SPEAK_LABEL = "🔊 Speak", STOP_LABEL = "⏹ Stop";
+let voices = [], speakingBtn = null;
+function loadVoices() { voices = speechSynthesis.getVoices(); }
+if ("speechSynthesis" in window) {
+  loadVoices();
+  speechSynthesis.addEventListener("voiceschanged", loadVoices); // list arrives async in Chrome
+}
+
+function resetSpeakBtn() {
+  if (speakingBtn) { speakingBtn.textContent = SPEAK_LABEL; speakingBtn.classList.remove("speaking"); }
+  speakingBtn = null;
+}
+
+function stopSpeaking() {
+  if ("speechSynthesis" in window) speechSynthesis.cancel();
+  resetSpeakBtn();
+}
+
+function speak(text, btn) {
+  if (!("speechSynthesis" in window)) { alert("This browser has no text-to-speech."); return; }
+  const wasThis = btn && btn === speakingBtn;
+  stopSpeaking();
+  if (wasThis || !text) return; // second click on the same button = Stop
   const u = new SpeechSynthesisUtterance(text);
-  const hasHindi = /[ऀ-ॿ]/.test(text);
-  const voices = speechSynthesis.getVoices();
+  const hasHindi = /[\u0900-\u097F]/.test(text);
+  if (!voices.length) loadVoices();
   u.voice = voices.find((v) => v.lang === (hasHindi ? "hi-IN" : "en-IN")) ||
-            voices.find((v) => v.lang.startsWith(hasHindi ? "hi" : "en")) || null;
+            voices.find((v) => v.lang.replace("_", "-").startsWith(hasHindi ? "hi" : "en")) || null;
   u.lang = hasHindi ? "hi-IN" : "en-IN";
+  u.onend = u.onerror = () => { if (speakingBtn === btn) resetSpeakBtn(); };
+  if (btn) { speakingBtn = btn; btn.textContent = STOP_LABEL; btn.classList.add("speaking"); }
   speechSynthesis.speak(u);
 }
-$("speak").onclick = () => speak(els.final.textContent.trim());
+$("speak").onclick = (e) => speak(els.final.textContent.trim(), e.currentTarget);
 
 // ---------------------------------------------------------------- engine picker
 function warmEngine() {
   if (els.engine.value === "whisper") fetch("/api/warmup?engine=whisper", { method: "POST" }).catch(() => {});
 }
-fetch("/healthz").then((r) => r.json()).then((h) => {
+fetch("/api/health").then((r) => {
+  if (!r.ok) throw new Error("HTTP " + r.status);
+  return r.json();
+}).then((h) => {
   let saved = null;
   try { saved = localStorage.getItem("engine"); } catch {}
   els.engine.replaceChildren(...h.engines.map((e) => el("option", { value: e.id, textContent: e.label })));
   const ids = h.engines.map((e) => e.id);
   els.engine.value = ids.includes(saved) ? saved : h.default;
   warmEngine();
-}).catch(() => {});
+}).catch((e) => {
+  els.engine.replaceChildren(el("option", { value: "", textContent: "⚠ couldn't load engines" }));
+  setStatus("Couldn't load the engine list from the server (" + e.message + "). Restart the server and hard-refresh (Ctrl+Shift+R).", "err");
+});
 els.engine.onchange = () => {
   try { localStorage.setItem("engine", els.engine.value); } catch {}
   warmEngine();
@@ -243,7 +273,7 @@ function renderItem(t) {
     const text = el("div", { className: "h-text clamp", textContent: t.text, title: "Click to expand" });
     text.onclick = () => text.classList.toggle("clamp");
     const actions = el("div", { className: "h-actions" },
-      btn("🔊 Speak", () => speak(t.text)),
+      btn(SPEAK_LABEL, (e) => speak(t.text, e.currentTarget)),
       btn("Copy", () => navigator.clipboard.writeText(t.text)),
       btn("Edit", edit),
       btn("Delete", del, "ghost danger"),

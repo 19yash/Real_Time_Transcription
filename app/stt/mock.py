@@ -12,6 +12,7 @@ WORDS = "aaj ka weather बहुत अच्छा है so let's go for a wa
 BYTES_PER_WORD = 16000 * 2 // 2  # one fake word every 0.5 s of audio
 
 
+
 class MockProvider:
     name = "mock"
 

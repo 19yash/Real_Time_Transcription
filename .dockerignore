@@ -1,0 +1,16 @@
+# Files NOT uploaded to Google Cloud Build by `gcloud run deploy --source .`
+.git/
+.gitignore
+.venv/
+venv/
+__pycache__/
+*.pyc
+.env
+.env.*
+!.env.example
+cloudrun.env.yaml
+local.db
+*.wav
+*.mp3
+scripts/
+modal_app/
